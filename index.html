@@ -53,6 +53,14 @@
             input, select { border: none !important; appearance: none; -webkit-appearance: none; background: transparent; }
         }
     </style>
+
+    <!-- NOVO: estilos do Caixa em Dinheiro (não altera os estilos acima) -->
+    <style>
+        .caixa-box { margin-top: 40px; }
+        .caixa-box h2 { border-bottom-color: #27ae60; }
+        .col-acao { width: 50px; text-align: center; }
+        @media print { .col-acao { display: none !important; } }
+    </style>
 </head>
 <body>
 
@@ -108,6 +116,62 @@
                 </tfoot>
             </table>
             <button class="btn-add" onclick="novaLinha('giovana')">+ Linha Giovana</button>
+
+            <!-- ========== NOVO: CAIXA EM DINHEIRO (parte separada) ========== -->
+            <div class="caixa-box">
+                <h2 id="caixa-dinheiro">CAIXA EM DINHEIRO</h2>
+
+                <div class="actions-bar">
+                    <label for="filtro-dia"><b>Conferir um dia:</b></label>
+                    <input type="date" id="filtro-dia" onchange="calcularCaixa()">
+                    <button class="btn-pdf" onclick="verSemanaToda()">Ver semana toda</button>
+                </div>
+                <p id="caixa-periodo" style="font-size:13px; color:#555; margin-top:0;">Mostrando: semana toda</p>
+
+                <table>
+                    <thead>
+                        <tr><th>ENTRADAS EM DINHEIRO</th><th>VALOR (R$)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Dra. Jessica</td><td id="din-jessica">R$ 0,00</td></tr>
+                        <tr><td>Dra. Giovana</td><td id="din-giovana">R$ 0,00</td></tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row"><td>TOTAL DE ENTRADAS EM DINHEIRO:</td><td id="din-total">R$ 0,00</td></tr>
+                    </tfoot>
+                </table>
+
+                <h3>SAÍDAS DE CAIXA (retiradas em dinheiro)</h3>
+                <table id="table-saidas">
+                    <thead>
+                        <tr><th>DATA</th><th>MOTIVO</th><th>VALOR (R$)</th><th class="col-acao"></th></tr>
+                    </thead>
+                    <tbody id="body-saidas"></tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="2">TOTAL DE SAÍDAS:</td>
+                            <td id="total-saidas">R$ 0,00</td>
+                            <td class="col-acao"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <div class="actions-bar">
+                    <button class="btn-add" onclick="adicionarSaida()">+ Saída de caixa</button>
+                    <button class="btn-clear" onclick="limparSaidas()">Limpar Saídas</button>
+                </div>
+                <p id="caixa-erro" style="color:red; font-size:12px;"></p>
+
+                <table>
+                    <tbody>
+                        <tr class="total-row">
+                            <td>SALDO EM DINHEIRO NO CAIXA (entradas - saídas):</td>
+                            <td id="saldo-caixa">R$ 0,00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- ========== FIM DO CAIXA EM DINHEIRO ========== -->
+
         </div>
     </div>
 
@@ -257,6 +321,158 @@
 
             doc.save(`relatorio_${docName}.pdf`);
         }
+
+        // =====================================================================
+        // NOVO: CAIXA EM DINHEIRO
+        // Tudo daqui para baixo é novo. As funções acima não foram alteradas.
+        // As saídas ficam guardadas num lugar separado do Firebase: "caixa_saidas"
+        // (os dados da planilha continuam em "dados_finais", sem mexer).
+        // =====================================================================
+
+        let isSyncingSaidas = false;
+        let escutaSaidasAtiva = false;
+
+        function formatarReais(n) {
+            n = Math.round(n * 100) / 100;
+            return 'R$ ' + n.toFixed(2).replace('.', ',');
+        }
+
+        function hojeISO() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+
+        // Soma só o que foi pago em DINHEIRO nas duas planilhas, e desconta as saídas de caixa
+        function calcularCaixa() {
+            const filtro = document.getElementById('filtro-dia').value; // vazio = semana toda
+            let totalEntradas = 0;
+
+            ['jessica', 'giovana'].forEach(doc => {
+                let soma = 0;
+                document.querySelectorAll(`#body-${doc} tr`).forEach(tr => {
+                    const inp = tr.querySelectorAll('input, select');
+                    if (inp.length < 4) return;
+                    const data = inp[0].value;
+                    const valor = parseFloat(inp[2].value) || 0;
+                    const pgto = inp[3].value;
+                    if (pgto === 'Dinheiro' && (!filtro || data === filtro)) soma += valor;
+                });
+                document.getElementById(`din-${doc}`).innerText = formatarReais(soma);
+                totalEntradas += soma;
+            });
+            document.getElementById('din-total').innerText = formatarReais(totalEntradas);
+
+            let totalSaidas = 0;
+            document.querySelectorAll('#body-saidas tr').forEach(tr => {
+                const inp = tr.querySelectorAll('input');
+                if (inp.length < 3) return;
+                const data = inp[0].value;
+                const valor = parseFloat(inp[2].value) || 0;
+                if (!filtro || data === filtro) totalSaidas += valor;
+            });
+            document.getElementById('total-saidas').innerText = formatarReais(totalSaidas);
+            document.getElementById('saldo-caixa').innerText = formatarReais(totalEntradas - totalSaidas);
+
+            document.getElementById('caixa-periodo').innerText = filtro
+                ? 'Mostrando: somente o dia ' + filtro.split('-').reverse().join('/')
+                : 'Mostrando: semana toda';
+        }
+
+        function verSemanaToda() {
+            document.getElementById('filtro-dia').value = '';
+            calcularCaixa();
+        }
+
+        // Faz o cálculo do caixa rodar junto sempre que a planilha recalcula
+        // (sem mexer dentro da função original "calcular")
+        const calcularOriginal = calcular;
+        calcular = function (doc) {
+            calcularOriginal(doc);
+            calcularCaixa();
+        };
+
+        function novaSaida(dados = null) {
+            const tbody = document.getElementById('body-saidas');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="date" onchange="salvarSaidas()"></td>
+                <td><input type="text" placeholder="Ex: troco, compra, retirada" oninput="salvarSaidas()"></td>
+                <td><input type="number" step="0.01" placeholder="0,00" oninput="salvarSaidas()"></td>
+                <td class="col-acao"><button class="btn-clear" onclick="removerSaida(this)">✕</button></td>
+            `;
+            const inp = tr.querySelectorAll('input');
+            inp[0].value = dados ? (dados.data || '') : hojeISO();
+            inp[1].value = dados ? (dados.motivo || '') : '';
+            inp[2].value = dados ? (dados.valor || '') : '';
+            tbody.appendChild(tr);
+            calcularCaixa();
+        }
+
+        function adicionarSaida() {
+            novaSaida();
+            salvarSaidas();
+        }
+
+        function removerSaida(botao) {
+            if (!confirm('Apagar esta saída?')) return;
+            botao.closest('tr').remove();
+            if (document.querySelectorAll('#body-saidas tr').length === 0) novaSaida();
+            salvarSaidas();
+        }
+
+        function salvarSaidas() {
+            isSyncingSaidas = true;
+            const lista = [];
+            document.querySelectorAll('#body-saidas tr').forEach(tr => {
+                const inp = tr.querySelectorAll('input');
+                lista.push({ data: inp[0].value, motivo: inp[1].value, valor: inp[2].value });
+            });
+            calcularCaixa();
+            db.ref('caixa_saidas').set(lista).then(() => {
+                document.getElementById('caixa-erro').innerText = '';
+                setTimeout(() => { isSyncingSaidas = false; }, 1000);
+            }).catch(() => {
+                isSyncingSaidas = false;
+                document.getElementById('caixa-erro').innerText = 'Não foi possível salvar as saídas de caixa (verifique as regras do Firebase).';
+            });
+        }
+
+        function configurarEscutaSaidas() {
+            if (escutaSaidasAtiva) return;
+            escutaSaidasAtiva = true;
+            db.ref('caixa_saidas').on('value', snap => {
+                if (isSyncingSaidas) return;
+                document.getElementById('caixa-erro').innerText = '';
+                const d = snap.val();
+                const lista = d ? Object.values(d) : [];
+                const tbody = document.getElementById('body-saidas');
+                tbody.innerHTML = '';
+                lista.forEach(obj => novaSaida(obj));
+                if (tbody.children.length === 0) novaSaida();
+                calcularCaixa();
+            }, () => {
+                escutaSaidasAtiva = false;
+                document.getElementById('caixa-erro').innerText = 'Não foi possível carregar as saídas de caixa (verifique as regras do Firebase).';
+                if (document.getElementById('body-saidas').children.length === 0) novaSaida();
+            });
+        }
+
+        function limparSaidas() {
+            if (confirm('Apagar TODAS as saídas de caixa? (As planilhas das doutoras não são afetadas)')) {
+                isSyncingSaidas = false;
+                db.ref('caixa_saidas').remove();
+            }
+        }
+
+        // Liga a leitura das saídas quando alguém entra no sistema, e desliga quando sai
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                configurarEscutaSaidas();
+            } else {
+                db.ref('caixa_saidas').off();
+                escutaSaidasAtiva = false;
+            }
+        });
     </script>
 </body>
 </html>
