@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema Financeiro Real-Time - Dra. Jessica & Giovana</title>
+    <title>Sistema Financeiro Real-Time - Dra. Jessica, Dra. Giovana, Dr. Igor & Dra. Maria Clara</title>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -54,7 +54,6 @@
         }
     </style>
 
-    <!-- NOVO: estilos do Caixa em Dinheiro (não altera os estilos acima) -->
     <style>
         .caixa-box { margin-top: 40px; }
         .caixa-box h2 { border-bottom-color: #27ae60; }
@@ -81,7 +80,7 @@
             <div class="actions-bar">
                 <button class="btn-print" onclick="imprimirSecao('jessica')">Imprimir</button>
                 <button class="btn-pdf" onclick="gerarPDF('jessica')">Salvar PDF</button>
-                <button class="btn-clear" onclick="limparSecao('jessica')">Limpar Dados</button>
+                <button class="btn-clear" onclick="limparSecao('jessica', this)">Limpar Dados</button>
             </div>
             <table id="table-jessica">
                 <thead>
@@ -101,7 +100,7 @@
             <div class="actions-bar">
                 <button class="btn-print" onclick="imprimirSecao('giovana')">Imprimir</button>
                 <button class="btn-pdf" onclick="gerarPDF('giovana')">Salvar PDF</button>
-                <button class="btn-clear" onclick="limparSecao('giovana')">Limpar Dados</button>
+                <button class="btn-clear" onclick="limparSecao('giovana', this)">Limpar Dados</button>
             </div>
             <table id="table-giovana">
                 <thead>
@@ -117,7 +116,47 @@
             </table>
             <button class="btn-add" onclick="novaLinha('giovana')">+ Linha Giovana</button>
 
-            <!-- ========== NOVO: CAIXA EM DINHEIRO (parte separada) ========== -->
+            <h2 id="dr-igor">DR IGOR</h2>
+            <div class="actions-bar">
+                <button class="btn-print" onclick="imprimirSecao('igor')">Imprimir</button>
+                <button class="btn-pdf" onclick="gerarPDF('igor')">Salvar PDF</button>
+                <button class="btn-clear" onclick="limparSecao('igor', this)">Limpar Dados</button>
+            </div>
+            <table id="table-igor">
+                <thead>
+                    <tr><th>DATA</th><th>NOME</th><th>VALOR (R$)</th><th>PAGAMENTO</th><th>RETIRADAS (R$)</th></tr>
+                </thead>
+                <tbody id="body-igor"></tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="2">VALOR LÍQUIDO:</td>
+                        <td colspan="3" id="total-igor">R$ 0,00</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <button class="btn-add" onclick="novaLinha('igor')">+ Linha Igor</button>
+
+            <h2 id="dra-mariaclara">DRA MARIA CLARA</h2>
+            <div class="actions-bar">
+                <button class="btn-print" onclick="imprimirSecao('mariaclara')">Imprimir</button>
+                <button class="btn-pdf" onclick="gerarPDF('mariaclara')">Salvar PDF</button>
+                <button class="btn-clear" onclick="limparSecao('mariaclara', this)">Limpar Dados</button>
+            </div>
+            <table id="table-mariaclara">
+                <thead>
+                    <tr><th>DATA</th><th>NOME</th><th>VALOR (R$)</th><th>PAGAMENTO</th><th>RETIRADAS (R$)</th></tr>
+                </thead>
+                <tbody id="body-mariaclara"></tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="2">VALOR LÍQUIDO:</td>
+                        <td colspan="3" id="total-mariaclara">R$ 0,00</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <button class="btn-add" onclick="novaLinha('mariaclara')">+ Linha Maria Clara</button>
+
+            <!-- ========== CAIXA EM DINHEIRO ========== -->
             <div class="caixa-box">
                 <h2 id="caixa-dinheiro">CAIXA EM DINHEIRO</h2>
 
@@ -135,6 +174,8 @@
                     <tbody>
                         <tr><td>Dra. Jessica</td><td id="din-jessica">R$ 0,00</td></tr>
                         <tr><td>Dra. Giovana</td><td id="din-giovana">R$ 0,00</td></tr>
+                        <tr><td>Dr. Igor</td><td id="din-igor">R$ 0,00</td></tr>
+                        <tr><td>Dra. Maria Clara</td><td id="din-mariaclara">R$ 0,00</td></tr>
                     </tbody>
                     <tfoot>
                         <tr class="total-row"><td>TOTAL DE ENTRADAS EM DINHEIRO:</td><td id="din-total">R$ 0,00</td></tr>
@@ -157,7 +198,7 @@
                 </table>
                 <div class="actions-bar">
                     <button class="btn-add" onclick="adicionarSaida()">+ Saída de caixa</button>
-                    <button class="btn-clear" onclick="limparSaidas()">Limpar Saídas</button>
+                    <button class="btn-clear" onclick="limparSaidas(this)">Limpar Saídas</button>
                 </div>
                 <p id="caixa-erro" style="color:red; font-size:12px;"></p>
 
@@ -184,6 +225,21 @@
             storageBucket: "planilha-de-pagamentos-41a6e.firebasestorage.app",
             messagingSenderId: "650651485458",
             appId: "1:650651485458:web:a392952fe633766921dfcb"
+        };
+
+        // Lugares do Firebase onde os dados ficam guardados.
+        // (A versão de TESTE usa nomes diferentes, para não misturar com a planilha real.)
+        const CAMINHO_DADOS = 'dados_finais';
+        const CAMINHO_SAIDAS = 'caixa_saidas';
+
+        // Lista de doutores. Para incluir outro no futuro, é só acrescentar aqui
+        // (e criar o bloco HTML correspondente).
+        const DOUTORES = ['jessica', 'giovana', 'igor', 'mariaclara'];
+        const NOMES_PDF = {
+            jessica: 'DRA JESSICA',
+            giovana: 'DRA GIOVANA',
+            igor: 'DR IGOR',
+            mariaclara: 'DRA MARIA CLARA'
         };
 
         firebase.initializeApp(firebaseConfig);
@@ -244,24 +300,25 @@
 
         function salvar() {
             isSyncing = true;
-            const dados = { jessica: [], giovana: [] };
-            ['jessica', 'giovana'].forEach(doc => {
+            const dados = {};
+            DOUTORES.forEach(doc => {
+                dados[doc] = [];
                 document.querySelectorAll(`#body-${doc} tr`).forEach(tr => {
                     const inp = tr.querySelectorAll('input, select');
                     dados[doc].push({ data: inp[0].value, nome: inp[1].value, valor: inp[2].value, pgto: inp[3].value, retirada: inp[4].value });
                 });
                 calcular(doc);
             });
-            db.ref('dados_finais').set(dados).then(() => {
+            db.ref(CAMINHO_DADOS).set(dados).then(() => {
                 setTimeout(() => { isSyncing = false; }, 1000);
             });
         }
 
         function configurarEscutaTempoReal() {
-            db.ref('dados_finais').on('value', snap => {
+            db.ref(CAMINHO_DADOS).on('value', snap => {
                 if (isSyncing) return;
                 const d = snap.val();
-                ['jessica', 'giovana'].forEach(doc => {
+                DOUTORES.forEach(doc => {
                     const tbody = document.getElementById(`body-${doc}`);
                     tbody.innerHTML = "";
                     if (d && d[doc]) d[doc].forEach(obj => novaLinha(doc, obj));
@@ -271,24 +328,41 @@
             });
         }
 
-        function limparSecao(doc) {
-            if (confirm("Apagar dados desta tabela?")) {
-                isSyncing = false;
-                db.ref(`dados_finais/${doc}`).remove();
+        // Confirmação dentro da própria página (não depende de janelinhas do navegador, que podem ser bloqueadas)
+        function confirmarClique(botao, textoConfirmar, acao) {
+            if (botao.dataset.armado === '1') {
+                clearTimeout(botao._t);
+                botao.dataset.armado = '';
+                botao.innerText = botao.dataset.textoOriginal;
+                acao();
+                return;
             }
+            botao.dataset.textoOriginal = botao.innerText;
+            botao.dataset.armado = '1';
+            botao.innerText = textoConfirmar;
+            botao._t = setTimeout(() => {
+                botao.dataset.armado = '';
+                botao.innerText = botao.dataset.textoOriginal;
+            }, 4000);
+        }
+
+        function limparSecao(doc, botao) {
+            confirmarClique(botao, 'Clique de novo para apagar', () => {
+                isSyncing = false;
+                db.ref(`${CAMINHO_DADOS}/${doc}`).remove();
+            });
         }
 
         function imprimirSecao(doc) {
             window.print();
         }
 
-        // FUNÇÃO CORRIGIDA
         function gerarPDF(docName) {
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
             
             const valorLiquido = document.getElementById(`total-${docName}`).innerText;
-            const titulo = `DRA ${docName.toUpperCase()} - RELATÓRIO DE PAGAMENTOS`;
+            const titulo = `${NOMES_PDF[docName] || docName.toUpperCase()} - RELATÓRIO DE PAGAMENTOS`;
             
             doc.setFontSize(16);
             doc.text(titulo, 14, 15);
@@ -323,10 +397,7 @@
         }
 
         // =====================================================================
-        // NOVO: CAIXA EM DINHEIRO
-        // Tudo daqui para baixo é novo. As funções acima não foram alteradas.
-        // As saídas ficam guardadas num lugar separado do Firebase: "caixa_saidas"
-        // (os dados da planilha continuam em "dados_finais", sem mexer).
+        // CAIXA EM DINHEIRO
         // =====================================================================
 
         let isSyncingSaidas = false;
@@ -342,12 +413,12 @@
             return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
         }
 
-        // Soma só o que foi pago em DINHEIRO nas duas planilhas, e desconta as saídas de caixa
+        // Soma só o que foi pago em DINHEIRO nas planilhas, e desconta as saídas de caixa
         function calcularCaixa() {
             const filtro = document.getElementById('filtro-dia').value; // vazio = semana toda
             let totalEntradas = 0;
 
-            ['jessica', 'giovana'].forEach(doc => {
+            DOUTORES.forEach(doc => {
                 let soma = 0;
                 document.querySelectorAll(`#body-${doc} tr`).forEach(tr => {
                     const inp = tr.querySelectorAll('input, select');
@@ -384,7 +455,6 @@
         }
 
         // Faz o cálculo do caixa rodar junto sempre que a planilha recalcula
-        // (sem mexer dentro da função original "calcular")
         const calcularOriginal = calcular;
         calcular = function (doc) {
             calcularOriginal(doc);
@@ -414,10 +484,11 @@
         }
 
         function removerSaida(botao) {
-            if (!confirm('Apagar esta saída?')) return;
-            botao.closest('tr').remove();
-            if (document.querySelectorAll('#body-saidas tr').length === 0) novaSaida();
-            salvarSaidas();
+            confirmarClique(botao, 'Apagar?', () => {
+                botao.closest('tr').remove();
+                if (document.querySelectorAll('#body-saidas tr').length === 0) novaSaida();
+                salvarSaidas();
+            });
         }
 
         function salvarSaidas() {
@@ -428,7 +499,7 @@
                 lista.push({ data: inp[0].value, motivo: inp[1].value, valor: inp[2].value });
             });
             calcularCaixa();
-            db.ref('caixa_saidas').set(lista).then(() => {
+            db.ref(CAMINHO_SAIDAS).set(lista).then(() => {
                 document.getElementById('caixa-erro').innerText = '';
                 setTimeout(() => { isSyncingSaidas = false; }, 1000);
             }).catch(() => {
@@ -440,7 +511,7 @@
         function configurarEscutaSaidas() {
             if (escutaSaidasAtiva) return;
             escutaSaidasAtiva = true;
-            db.ref('caixa_saidas').on('value', snap => {
+            db.ref(CAMINHO_SAIDAS).on('value', snap => {
                 if (isSyncingSaidas) return;
                 document.getElementById('caixa-erro').innerText = '';
                 const d = snap.val();
@@ -457,11 +528,20 @@
             });
         }
 
-        function limparSaidas() {
-            if (confirm('Apagar TODAS as saídas de caixa? (As planilhas das doutoras não são afetadas)')) {
-                isSyncingSaidas = false;
-                db.ref('caixa_saidas').remove();
-            }
+        function limparSaidas(botao) {
+            confirmarClique(botao, 'Clique de novo para apagar TODAS', () => {
+                // Limpa a tela na hora (não depende da resposta do banco)
+                document.getElementById('body-saidas').innerHTML = '';
+                novaSaida();
+                isSyncingSaidas = true;
+                db.ref(CAMINHO_SAIDAS).remove().then(() => {
+                    document.getElementById('caixa-erro').innerText = '';
+                    setTimeout(() => { isSyncingSaidas = false; }, 1000);
+                }).catch(() => {
+                    isSyncingSaidas = false;
+                    document.getElementById('caixa-erro').innerText = 'Não foi possível limpar as saídas de caixa no banco (verifique as regras do Firebase). Elas voltarão ao recarregar a página.';
+                });
+            });
         }
 
         // Liga a leitura das saídas quando alguém entra no sistema, e desliga quando sai
@@ -469,7 +549,7 @@
             if (user) {
                 configurarEscutaSaidas();
             } else {
-                db.ref('caixa_saidas').off();
+                db.ref(CAMINHO_SAIDAS).off();
                 escutaSaidasAtiva = false;
             }
         });
